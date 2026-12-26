@@ -1,0 +1,333 @@
+{
+  "name": "quantlab-core-v1",
+  "version": "1.0",
+  "description": "Balanced local LLM quantization benchmark covering reasoning, JSON schema extraction, coding, math, and technical QA.",
+  "metadata": {
+    "categories": ["reasoning", "json_extraction", "coding", "math", "qa"],
+    "author": "quantlab"
+  },
+  "tasks": [
+    {
+      "id": "reason_bat_ball",
+      "category": "reasoning",
+      "description": "Cognitive reflection test (classic price constraint).",
+      "prompt": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost in dollars? End with #### followed by the number.",
+      "evaluator": "numeric_tolerance",
+      "expected": 0.05,
+      "options": {
+        "abs_tol": 0.001,
+        "demo_pass_response": "Let ball = x, bat = x + 1.00. Then 2x + 1.00 = 1.10 -> 2x = 0.10 -> x = 0.05.\n#### 0.05",
+        "demo_fail_response": "The ball costs 1.10 - 1.00 = 0.10.\n#### 0.10"
+      }
+    },
+    {
+      "id": "reason_syllogism",
+      "category": "reasoning",
+      "description": "Formal syllogism validity.",
+      "prompt": "All Bloops are Razzies. Some Razzies are Lazzies. Does it logically follow that all Bloops are Lazzies? Reply only YES or NO.",
+      "evaluator": "exact_match",
+      "expected": "NO",
+      "options": {
+        "allow_substring": true,
+        "demo_pass_response": "NO",
+        "demo_fail_response": "YES"
+      }
+    },
+    {
+      "id": "reason_river_parity",
+      "category": "reasoning",
+      "description": "Multi-step state tracking puzzle.",
+      "prompt": "Three switches control three bulbs in a closed room. You enter the room once. Which property besides on/off helps identify the third bulb? Reply with one short word.",
+      "evaluator": "keywords",
+      "expected": [["heat", "warm", "temperature", "hot"]],
+      "options": {
+        "pass_threshold": 1.0,
+        "demo_pass_response": "Temperature (heat) of the bulb.",
+        "demo_fail_response": "Brightness."
+      }
+    },
+    {
+      "id": "reason_machines",
+      "category": "reasoning",
+      "description": "Rate invariance reasoning.",
+      "prompt": "If 5 machines take 5 minutes to make 5 widgets, how many minutes would it take 100 machines to make 100 widgets? End with #### followed by the number.",
+      "evaluator": "numeric_tolerance",
+      "expected": 5,
+      "options": {
+        "abs_tol": 0.001,
+        "demo_pass_response": "Each machine makes 1 widget in 5 minutes, so 100 machines make 100 widgets in parallel in #### 5",
+        "demo_fail_response": "Scaling proportionally gives #### 100"
+      }
+    },
+    {
+      "id": "json_invoice_parse",
+      "category": "json_extraction",
+      "description": "Extract typed invoice record into strict JSON schema.",
+      "prompt": "Extract a JSON object with keys invoice_id (string), customer (string), total_usd (number), and paid (boolean) from: 'Invoice INV-2048 issued to Northwind Labs for $1,425.75 has been paid in full.'",
+      "evaluator": "json_schema",
+      "expected": {
+        "type": "object",
+        "required": ["invoice_id", "customer", "total_usd", "paid"],
+        "additionalProperties": false,
+        "properties": {
+          "invoice_id": {"type": "string", "pattern": "^INV-\\d+$"},
+          "customer": {"type": "string", "minLength": 2},
+          "total_usd": {"type": "number", "minimum": 0},
+          "paid": {"type": "boolean"}
+        }
+      },
+      "options": {
+        "expected_values": {
+          "invoice_id": "INV-2048",
+          "customer": "Northwind Labs",
+          "total_usd": 1425.75,
+          "paid": true
+        },
+        "demo_pass_response": "```json\n{\"invoice_id\": \"INV-2048\", \"customer\": \"Northwind Labs\", \"total_usd\": 1425.75, \"paid\": true}\n```",
+        "demo_fail_response": "```json\n{\"invoice_id\": \"INV-2048\", \"total_usd\": \"1425.75\"}\n```"
+      }
+    },
+    {
+      "id": "json_incident_summary",
+      "category": "json_extraction",
+      "description": "Extract structured SEV incident JSON with enum severity and tags array.",
+      "prompt": "Return JSON with keys severity (enum SEV1/SEV2/SEV3), service (string), duration_min (integer), and affected_regions (array of strings) from: 'SEV2 outage in auth-api lasted 37 minutes impacting us-east-1 and eu-west-1.'",
+      "evaluator": "json_schema",
+      "expected": {
+        "type": "object",
+        "required": ["severity", "service", "duration_min", "affected_regions"],
+        "properties": {
+          "severity": {"type": "string", "enum": ["SEV1", "SEV2", "SEV3"]},
+          "service": {"type": "string"},
+          "duration_min": {"type": "integer", "minimum": 1},
+          "affected_regions": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+        }
+      },
+      "options": {
+        "expected_values": {
+          "severity": "SEV2",
+          "service": "auth-api",
+          "duration_min": 37
+        },
+        "demo_pass_response": "{\"severity\": \"SEV2\", \"service\": \"auth-api\", \"duration_min\": 37, \"affected_regions\": [\"us-east-1\", \"eu-west-1\"]}",
+        "demo_fail_response": "{\"severity\": \"HIGH\", \"service\": \"auth-api\", \"duration_min\": \"37\"}"
+      }
+    },
+    {
+      "id": "json_job_posting",
+      "category": "json_extraction",
+      "description": "Extract structured compensation range.",
+      "prompt": "Extract JSON with keys role (string), remote (boolean), min_salary (integer), max_salary (integer) from: 'Hiring Senior ML Engineer (remote OK), compensation $185,000 - $220,000 USD.'",
+      "evaluator": "json_schema",
+      "expected": {
+        "type": "object",
+        "required": ["role", "remote", "min_salary", "max_salary"],
+        "properties": {
+          "role": {"type": "string"},
+          "remote": {"type": "boolean"},
+          "min_salary": {"type": "integer", "minimum": 100000},
+          "max_salary": {"type": "integer", "minimum": 100000}
+        }
+      },
+      "options": {
+        "expected_values": {
+          "remote": true,
+          "min_salary": 185000,
+          "max_salary": 220000
+        },
+        "demo_pass_response": "```json\n{\"role\": \"Senior ML Engineer\", \"remote\": true, \"min_salary\": 185000, \"max_salary\": 220000}\n```",
+        "demo_fail_response": "{\"role\": \"Senior ML Engineer\", \"remote\": \"yes\"}"
+      }
+    },
+    {
+      "id": "json_semver_regex",
+      "category": "json_extraction",
+      "description": "Extract strict semantic version string.",
+      "prompt": "Extract only the semantic version number from: 'Upgraded inference server from v2.4.1-rc.2 to 2.5.0 in production.'",
+      "evaluator": "regex",
+      "expected": "^2\\.5\\.0$",
+      "options": {
+        "demo_pass_response": "2.5.0",
+        "demo_fail_response": "v2.4.1-rc.2 to 2.5.0"
+      }
+    },
+    {
+      "id": "code_binary_search",
+      "category": "coding",
+      "description": "Syntactically valid Python binary search implementation.",
+      "prompt": "Write a Python function `binary_search(nums, target)` that returns the index of `target` in sorted list `nums`, or -1 if missing. Output a single ```python code block.",
+      "evaluator": "code_block",
+      "options": {
+        "language": "python",
+        "check_syntax": true,
+        "required_patterns": ["def\\s+binary_search\\s*\\(", "while\\s+", "return\\s+-1"],
+        "demo_pass_response": "```python\ndef binary_search(nums: list[int], target: int) -> int:\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n```",
+        "demo_fail_response": "```python\ndef binary_search(nums, target)\n    return nums.index(target)\n```"
+      }
+    },
+    {
+      "id": "code_lru_cache",
+      "category": "coding",
+      "description": "Python LRU cache class using OrderedDict.",
+      "prompt": "Implement a Python class `LRUCache` with `get(key)` and `put(key, value)` using `collections.OrderedDict` in a ```python block.",
+      "evaluator": "code_block",
+      "options": {
+        "language": "python",
+        "check_syntax": true,
+        "required_patterns": ["class\\s+LRUCache", "OrderedDict", "def\\s+get\\(", "def\\s+put\\("],
+        "demo_pass_response": "```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache: OrderedDict[int, int] = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n```",
+        "demo_fail_response": "```python\nclass LRUCache:\n    def __init__(self, cap): self.d = {}\n```"
+      }
+    },
+    {
+      "id": "code_sql_top_n",
+      "category": "coding",
+      "description": "SQL window function ranking query.",
+      "prompt": "Write a SQL query in a ```sql block returning the top 3 highest-paid employees per department using ROW_NUMBER().",
+      "evaluator": "code_block",
+      "options": {
+        "language": "sql",
+        "check_syntax": false,
+        "required_patterns": ["(?i)ROW_NUMBER\\s*\\(\\s*\\)", "(?i)PARTITION\\s+BY", "(?i)ORDER\\s+BY", "(?i)DESC"],
+        "demo_pass_response": "```sql\nWITH ranked AS (\n  SELECT id, department_id, salary,\n         ROW_NUMBER() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rn\n  FROM employees\n)\nSELECT id, department_id, salary FROM ranked WHERE rn <= 3;\n```",
+        "demo_fail_response": "```sql\nSELECT * FROM employees ORDER BY salary LIMIT 3;\n```"
+      }
+    },
+    {
+      "id": "code_retry_decorator",
+      "category": "coding",
+      "description": "Python retry helper with functools.wraps.",
+      "prompt": "Write a Python decorator `retry(attempts=3)` using `functools.wraps` that retries on `Exception` in a ```python block.",
+      "evaluator": "code_block",
+      "options": {
+        "language": "python",
+        "check_syntax": true,
+        "required_patterns": ["def\\s+retry\\s*\\(", "wraps\\(", "except\\s+Exception"],
+        "demo_pass_response": "```python\nfrom functools import wraps\n\ndef retry(attempts: int = 3):\n    def decorator(fn):\n        @wraps(fn)\n        def wrapper(*args, **kwargs):\n            for i in range(attempts):\n                try:\n                    return fn(*args, **kwargs)\n                except Exception:\n                    if i == attempts - 1:\n                        raise\n        return wrapper\n    return decorator\n```",
+        "demo_fail_response": "```python\ndef retry(fn):\n    return fn()\n```"
+      }
+    },
+    {
+      "id": "math_kv_cache_mb",
+      "category": "math",
+      "description": "Compute FP16 KV cache memory in MiB for 2048 tokens.",
+      "prompt": "A model has 32 layers, 8 KV heads, head_dim=128, FP16 (2 bytes/elem), and 2 tensors (K and V). How many MiB is the KV cache for 2048 tokens? (1 MiB = 1024^2 bytes). End with #### followed by the number.",
+      "evaluator": "numeric_tolerance",
+      "expected": 256,
+      "options": {
+        "abs_tol": 0.1,
+        "demo_pass_response": "32 * 2 * 8 * 128 * 2 bytes = 131072 bytes/token = 0.125 MiB/token. Times 2048 = #### 256",
+        "demo_fail_response": "Approximately #### 512"
+      }
+    },
+    {
+      "id": "math_compound_growth",
+      "category": "math",
+      "description": "Compound interest calculation.",
+      "prompt": "Calculate 2500 * (1.08)^3 rounded to 2 decimals. End with #### followed by the number.",
+      "evaluator": "numeric_tolerance",
+      "expected": 3149.28,
+      "options": {
+        "abs_tol": 0.02,
+        "demo_pass_response": "1.08^3 = 1.259712. 2500 * 1.259712 = #### 3149.28",
+        "demo_fail_response": "Using simple interest: #### 3100.00"
+      }
+    },
+    {
+      "id": "math_bayes_test",
+      "category": "math",
+      "description": "Conditional probability / Bayes theorem.",
+      "prompt": "A defect occurs in 1% of chips. A test has 99% sensitivity and 5% false positive rate. What is P(defect | positive) as a percentage (0-100) rounded to 1 decimal? End with #### followed by the number.",
+      "evaluator": "numeric_tolerance",
+      "expected": 16.7,
+      "options": {
+        "abs_tol": 0.2,
+        "demo_pass_response": "(0.01*0.99) / (0.01*0.99 + 0.99*0.05) = 1/6 = 16.67% -> #### 16.7",
+        "demo_fail_response": "Close to #### 99.0"
+      }
+    },
+    {
+      "id": "math_matrix_flops",
+      "category": "math",
+      "description": "GEMM FLOPs accounting.",
+      "prompt": "Approximately how many billion FLOPs (GFLOPs) is multiplying a (1024 x 4096) matrix by a (4096 x 4096) matrix using 2*M*N*K? End with #### followed by the number.",
+      "evaluator": "numeric_tolerance",
+      "expected": 34.36,
+      "options": {
+        "rel_tol": 0.02,
+        "abs_tol": 0.5,
+        "demo_pass_response": "2 * 1024 * 4096 * 4096 = 34,359,738,368 FLOPs ≈ #### 34.36",
+        "demo_fail_response": "About #### 17.18"
+      }
+    },
+    {
+      "id": "qa_gguf_kquant",
+      "category": "qa",
+      "description": "Conceptual explanation of GGUF mixed k-quantization.",
+      "prompt": "Why does Q4_K_M generally achieve lower perplexity than Q4_0 at similar bit-width?",
+      "evaluator": "keywords",
+      "expected": [
+        ["mixed precision", "higher precision", "extra bits", "k-quant", "super-block"],
+        ["scale", "scales", "outlier", "block"],
+        ["attention", "feed-forward", "important", "sensitive"]
+      ],
+      "options": {
+        "pass_threshold": 0.66,
+        "demo_pass_response": "Q4_K_M uses mixed-precision k-quant super-blocks with quantized scales and assigns higher precision to sensitive attention/output tensors, preserving accuracy better than uniform Q4_0.",
+        "demo_fail_response": "Q4_K_M runs faster on CPUs because it drops half the weights."
+      }
+    },
+    {
+      "id": "qa_ttft_vs_tps",
+      "category": "qa",
+      "description": "Distinguish prefill-bound TTFT from bandwidth-bound decode speed.",
+      "prompt": "Explain the difference between TTFT (time to first token) and decode tokens/sec in local LLM serving.",
+      "evaluator": "keywords",
+      "expected": [
+        ["prefill", "prompt"],
+        ["compute", "compute-bound"],
+        ["memory", "bandwidth", "memory-bound"],
+        ["decode", "autoregressive", "token"]
+      ],
+      "options": {
+        "pass_threshold": 0.75,
+        "demo_pass_response": "TTFT measures prompt prefill latency (typically compute-bound), while decode tokens/sec measures autoregressive token generation (typically memory-bandwidth-bound on local GPUs).",
+        "demo_fail_response": "Both measure the same network round-trip latency."
+      }
+    },
+    {
+      "id": "qa_http_429",
+      "category": "qa",
+      "description": "Rate-limiting HTTP semantics.",
+      "prompt": "What does HTTP 429 indicate and how should a robust client respond?",
+      "evaluator": "keywords",
+      "expected": [
+        ["too many requests", "rate limit", "rate-limit"],
+        ["retry-after", "header"],
+        ["backoff", "jitter"]
+      ],
+      "options": {
+        "pass_threshold": 0.66,
+        "demo_pass_response": "HTTP 429 Too Many Requests signals rate limiting. Respect the Retry-After header and apply exponential backoff with jitter.",
+        "demo_fail_response": "HTTP 429 means the URL was permanently moved."
+      }
+    },
+    {
+      "id": "qa_rope_scaling",
+      "category": "qa",
+      "description": "Rotary position embeddings context extension.",
+      "prompt": "What problem does RoPE (Rotary Position Embedding) scaling address in LLMs?",
+      "evaluator": "keywords",
+      "expected": [
+        ["context", "length", "sequence"],
+        ["position", "positional"],
+        ["extrapolat", "long"]
+      ],
+      "options": {
+        "pass_threshold": 0.66,
+        "demo_pass_response": "RoPE scaling extends a model's usable context length by rescaling rotary positional frequencies so attention generalizes to longer sequences beyond pretraining.",
+        "demo_fail_response": "It compresses PNG images inside multimodal prompts."
+      }
+    }
+  ]
+}

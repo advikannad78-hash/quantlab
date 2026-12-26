@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantlab"
+version = "0.1.0"
+description = "Local LLM Benchmark & Quantization Lab for Ollama, llama.cpp, and OpenAI-compatible servers"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "advikannad78-hash", email = "advikannad78-hash@users.noreply.github.com" },
+]
+keywords = [
+    "llm",
+    "quantization",
+    "benchmark",
+    "ollama",
+    "llama-cpp",
+    "gguf",
+    "perplexity",
+    "pareto",
+    "evaluation",
+    "local-llm",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Zero mandatory third-party runtime dependencies (stdlib urllib + json + html + argparse)
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+quantlab = "quantlab.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/advikannad78-hash/quantlab"
+Repository = "https://github.com/advikannad78-hash/quantlab"
+Issues = "https://github.com/advikannad78-hash/quantlab/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v"
